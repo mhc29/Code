@@ -1,5 +1,10 @@
 # Arena VJ
 
+> **Versão nativa (iPadOS):** em [`native/`](native/README.md) há a porta
+> SwiftUI + Metal, cujo diferencial é a tela externa de verdade — com
+> espelhamento AirPlay ou cabo, o telão recebe só o programa e o console fica
+> no iPad. Requer um Mac com Xcode para compilar.
+
 Console de VJ para iPad, no navegador. Grade de clipes com camadas, mistura em
 tempo real na GPU, efeitos encadeáveis, relógio de BPM com autopilot e saída
 limpa para projetor.
