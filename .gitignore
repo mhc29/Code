@@ -3,3 +3,8 @@ dist/
 *.log
 .DS_Store
 .vite/
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
