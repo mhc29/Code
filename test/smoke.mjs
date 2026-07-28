@@ -270,23 +270,25 @@ check(
 );
 await page.screenshot({ path: `${SHOTS}/03-after-reload.png` });
 
-// --- AirPlay ---------------------------------------------------------------
-// O Chromium não expõe o seletor do WebKit, então o esperado aqui é o app
-// explicar a alternativa em vez de falhar em silêncio.
-check('botão de AirPlay presente', (await page.locator('.btn-airplay').count()) === 1);
+// --- projeção sem fio ------------------------------------------------------
+// PROJETAR explica o fluxo de espelhamento e, aceito, entra em tela cheia.
+check('botão PROJETAR presente', (await page.locator('.btn-projetar').count()) === 1);
 
-let airplayAlert = '';
+let projDialog = '';
 page.once('dialog', (d) => {
-  airplayAlert = d.message();
-  void d.dismiss();
+  projDialog = d.message();
+  void d.accept();
 });
-await page.locator('.btn-airplay').click();
+await page.locator('.btn-projetar').click();
 await page.waitForTimeout(300);
 check(
-  'AirPlay indisponível avisa e sugere alternativa',
-  /AirPlay/i.test(airplayAlert) && /espelhamento/i.test(airplayAlert),
-  airplayAlert.slice(0, 60),
+  'PROJETAR explica espelhamento e cabo',
+  /espelhamento/i.test(projDialog) && /USB-C/i.test(projDialog),
+  projDialog.slice(0, 60),
 );
+check('aceitar o guia entra em tela cheia', await page.locator('.transport').isHidden());
+await page.locator('.exit-fullscreen').click();
+await page.waitForTimeout(200);
 
 // --- tela cheia ------------------------------------------------------------
 await page.locator('.preview-controls .btn', { hasText: 'TELA CHEIA' }).click();

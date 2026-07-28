@@ -19,27 +19,33 @@ export async function mountApp(root: HTMLElement): Promise<VJEngine> {
   const engine = new VJEngine();
 
   const canvas = el('canvas', { class: 'program-canvas' });
-  const output = new OutputManager(
-    canvas,
-    (open) => {
-      app.classList.toggle('output-open', open);
-      const btn = app.querySelector('.btn-output');
-      btn?.classList.toggle('active', open);
-    },
-    (state) => {
-      const routing = state === 'routing';
-      airplayBtn.classList.toggle('active', routing);
-      airplayBtn.textContent = routing ? 'AIRPLAY ●' : 'AIRPLAY';
-      // Enquanto o programa vai por AirPlay, o preview local é só monitor.
-      app.classList.toggle('airplay-routing', routing);
-    },
-  );
+  const output = new OutputManager(canvas, (open) => {
+    app.classList.toggle('output-open', open);
+    const btn = app.querySelector('.btn-output');
+    btn?.classList.toggle('active', open);
+  });
 
   const app = el('div', { class: 'app' });
   const toggleFullscreen = createFullscreenToggle(app);
-  const airplayBtn = button('AIRPLAY', () => output.showAirPlayPicker(), {
-    class: 'btn btn-airplay',
-    title: 'Enviar só o programa para uma Apple TV, mantendo o console no iPad',
+
+  // O iPadOS não roteia MediaStream por AirPlay (testado: o seletor abre e a TV
+  // cai no espelhamento), então o botão guia o fluxo que funciona em vez de
+  // fingir uma saída dedicada.
+  const projBtn = button('PROJETAR', () => {
+    const ok = confirm(
+      'Sem fio (AirPlay), o iPadOS só espelha a tela inteira — não dá para ' +
+        'enviar apenas o programa.\n\n' +
+        'Fluxo que funciona:\n' +
+        '1. Central de Controle → Espelhamento de Tela → sua Apple TV;\n' +
+        '2. OK aqui para entrar em tela cheia — o telão passa a mostrar só o programa.\n\n' +
+        'Para operar o console ENQUANTO projeta, use um adaptador USB-C→HDMI ' +
+        'com Stage Manager e o botão OUTPUT.\n\n' +
+        'Entrar em tela cheia agora?',
+    );
+    if (ok) toggleFullscreen();
+  }, {
+    class: 'btn btn-projetar',
+    title: 'Guia de projeção sem fio (espelhamento + tela cheia)',
   });
 
   const transport = createTransport(engine, () => output.toggle());
@@ -78,13 +84,13 @@ export async function mountApp(root: HTMLElement): Promise<VJEngine> {
       'div',
       { class: 'preview-controls' },
       resSelect,
-      airplayBtn,
+      projBtn,
       button('TELA CHEIA', toggleFullscreen, { class: 'btn' }),
       el('p', {
         class: 'preview-hint',
-        text: output.airplaySupported
-          ? 'AIRPLAY manda só o programa e deixa o console aqui. TELA CHEIA é para espelhamento.'
-          : 'Este navegador não tem seletor de AirPlay — use o Safari, ou espelhamento + TELA CHEIA.',
+        text:
+          'PROJETAR guia a projeção sem fio (espelhamento + tela cheia). ' +
+          'OUTPUT mantém o console, mas exige monitor por cabo com Stage Manager.',
       }),
     ),
   );

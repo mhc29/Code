@@ -1,38 +1,31 @@
 /**
  * Saída de programa.
  *
- * Três caminhos, porque nenhum sozinho cobre todos os cenários:
+ * Dois caminhos, porque o iPadOS não oferece um terceiro:
  *
- * - **AirPlay**: roteia o `<video>` alimentado pelo canvas direto para uma Apple
- *   TV. O telão recebe só o programa e a interface continua no iPad — é o
- *   equivalente mais próximo da saída dedicada do Resolume, e o único caminho
- *   sem fio que não sacrifica o console.
  * - **Janela de saída**: `window.open` same-origin recebendo o `captureStream()`.
  *   Só serve no desktop ou no Safari do iPad com Stage Manager e monitor por
  *   cabo; num navegador de iPad sem Stage Manager isso vira uma aba inútil, e o
  *   app avisa em vez de abrir.
  * - **Tela cheia**: esconde a interface e mostra só o programa. É o caminho do
  *   espelhamento de tela, onde o telão repete o que estiver no iPad.
+ *
+ * Já houve aqui um caminho de AirPlay (`webkitShowPlaybackTargetPicker` num
+ * `<video>` alimentado pelo canvas). Foi removido depois de testado em
+ * hardware real: o seletor abre, mas o WebKit não roteia fontes `MediaStream`
+ * — AirPlay de vídeo envia uma URL para a Apple TV buscar, e um stream ao vivo
+ * de canvas não tem URL — então o iPadOS cai no espelhamento da tela inteira.
+ * Sem fio, o fluxo real é espelhamento + tela cheia, e é isso que a UI guia.
  */
-
-/** `<video>` com as extensões de AirPlay do WebKit. */
-interface AirPlayVideo extends HTMLVideoElement {
-  webkitShowPlaybackTargetPicker?: () => void;
-  webkitCurrentPlaybackTargetIsWireless?: boolean;
-}
-
-export type AirPlayState = 'unsupported' | 'idle' | 'routing';
 
 export class OutputManager {
   private win: Window | null = null;
   private stream: MediaStream | null = null;
-  private airplayVideo: AirPlayVideo | null = null;
   private pollId = 0;
 
   constructor(
     private canvas: HTMLCanvasElement,
     private onStateChange: (open: boolean) => void,
-    private onAirPlayChange: (state: AirPlayState) => void = () => {},
   ) {}
 
   get isOpen(): boolean {
@@ -47,65 +40,6 @@ export class OutputManager {
     if (!this.stream) this.stream = this.canvas.captureStream(60);
     return this.stream;
   }
-
-  // ------------------------------------------------------------------ AirPlay
-
-  /**
-   * Vídeo oculto que carrega o programa. Fica no documento principal (e não na
-   * janela de saída) porque o seletor de AirPlay só roteia elementos da página
-   * que recebeu o gesto do usuário.
-   */
-  private ensureAirPlayVideo(): AirPlayVideo {
-    if (this.airplayVideo) return this.airplayVideo;
-
-    const video = document.createElement('video') as AirPlayVideo;
-    video.autoplay = true;
-    video.muted = true;
-    video.playsInline = true;
-    video.setAttribute('x-webkit-airplay', 'allow');
-    video.setAttribute('disableremoteplayback', 'false');
-    // Precisa estar no DOM para o WebKit considerá-lo roteável, mas não deve
-    // ocupar espaço nem receber toques.
-    video.style.cssText =
-      'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px';
-    video.srcObject = this.programStream();
-    document.body.append(video);
-    void video.play().catch(() => {
-      /* o gate de toque da UI já garante o gesto; um retry vem no próximo clique */
-    });
-
-    video.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', () => {
-      this.onAirPlayChange(video.webkitCurrentPlaybackTargetIsWireless ? 'routing' : 'idle');
-    });
-
-    this.airplayVideo = video;
-    return video;
-  }
-
-  get airplaySupported(): boolean {
-    const probe = document.createElement('video') as AirPlayVideo;
-    return typeof probe.webkitShowPlaybackTargetPicker === 'function';
-  }
-
-  /**
-   * Abre o seletor de AirPlay. Precisa ser chamado de dentro de um gesto do
-   * usuário — o WebKit ignora a chamada fora disso.
-   */
-  showAirPlayPicker(): void {
-    const video = this.ensureAirPlayVideo();
-    if (typeof video.webkitShowPlaybackTargetPicker !== 'function') {
-      alert(
-        'Este navegador não expõe o seletor de AirPlay.\n\n' +
-          'No iPad, use o Safari. Alternativa que funciona em qualquer navegador: ' +
-          'espelhamento de tela pela Central de Controle + o botão TELA CHEIA.',
-      );
-      return;
-    }
-    void video.play().catch(() => {});
-    video.webkitShowPlaybackTargetPicker();
-  }
-
-  // --------------------------------------------------------- janela de saída
 
   toggle(): void {
     if (this.isOpen) this.close();
@@ -125,8 +59,7 @@ export class OutputManager {
         'Neste navegador a janela de saída viraria apenas uma aba, sem ir para a ' +
           'tela externa.\n\n' +
           'Para projetar:\n' +
-          '• AirPlay — botão AIRPLAY, mantém o console no iPad;\n' +
-          '• Espelhamento de tela — Central de Controle + botão TELA CHEIA;\n' +
+          '• Sem fio — botão PROJETAR (espelhamento + tela cheia);\n' +
           '• Monitor por cabo — abra no Safari com Stage Manager ligado e use este botão.',
       );
       return;
@@ -180,7 +113,7 @@ export class OutputManager {
     this.pollId = 0;
     if (this.win && !this.win.closed) this.win.close();
     this.win = null;
-    // O stream não é parado: o vídeo de AirPlay pode continuar usando o mesmo.
+    // O stream fica vivo para reabrir a janela sem recapturar o canvas.
     this.onStateChange(false);
   }
 }
