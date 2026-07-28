@@ -770,6 +770,25 @@ button.seg {
   gap: 6px;
 }
 
+.preview-hint {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+
+.btn-airplay.active {
+  background: var(--select);
+  border-color: var(--select);
+  color: #fff;
+}
+
+/* Com o programa indo por AirPlay, o preview local vira monitor de conferência. */
+.app.airplay-routing .preview-frame {
+  outline: 2px solid var(--select);
+  outline-offset: -2px;
+}
+
 /* ------------------------------------------------------------- effects panel */
 
 .fx-panel {

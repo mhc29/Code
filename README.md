@@ -70,13 +70,30 @@ camada.
 
 ### Saída para projetor
 
-Dois caminhos, porque o iPadOS não dá um só que sirva sempre:
+Três caminhos, porque nenhum sozinho serve em todo cenário:
 
-- **`OUTPUT`** abre uma segunda janela com só a imagem. Com Stage Manager e um
-  monitor USB-C/HDMI, arraste essa janela para a tela externa — é o equivalente
-  mais próximo de uma saída dedicada. Libere pop-ups para o site.
-- **`TELA CHEIA`** esconde toda a interface e deixa só o programa. É o que serve
-  quando a projeção é por espelhamento ou AirPlay.
+| Botão | Como projeta | Console continua no iPad? |
+| --- | --- | --- |
+| `AIRPLAY` | Roteia só o programa para uma Apple TV | Sim |
+| `TELA CHEIA` | Espelhamento de tela pela Central de Controle | Não |
+| `OUTPUT` | Segunda janela, para monitor por cabo | Sim |
+
+**`AIRPLAY`** é o caminho sem fio que preserva o console: abre o seletor de
+destino do WebKit e manda o `<video>` do programa para a Apple TV, do mesmo jeito
+que um app de vídeo toca na TV enquanto você continua usando o iPad. Exige
+Safari — o seletor é uma extensão do WebKit (`webkitShowPlaybackTargetPicker`) e
+outros navegadores no iPad não a expõem. O botão fica azul enquanto estiver
+roteando, e o preview local vira monitor de conferência.
+
+**`TELA CHEIA`** é para espelhamento: Central de Controle → Espelhamento de Tela,
+e o botão esconde toda a interface. Funciona em qualquer navegador, mas
+espelhamento é literal — o telão mostra o que estiver na tela, então você não
+opera enquanto projeta.
+
+**`OUTPUT`** abre uma segunda janela com só a imagem, para arrastar até um
+monitor USB-C/HDMI com Stage Manager. Num navegador de iPad sem Stage Manager
+isso viraria só uma aba perdida atrás da interface, então o app detecta e
+explica as alternativas em vez de abrir.
 
 ### Atalhos de teclado
 
@@ -171,5 +188,11 @@ O FPS reportado ao rodar os testes é baixo porque o CI renderiza por software
   toque e teclado.
 - **Sem áudio**: os clipes tocam mudos. Análise de espectro para reagir ao som
   ficaria para uma versão futura, ou para a porta nativa.
-- **Saída externa**: depende de Stage Manager para a janela ir para o outro
-  monitor. Não há uma API de tela secundária no Safari como no iPadOS nativo.
+- **Saída externa**: não há API de tela secundária no Safari como no iPadOS
+  nativo. O `AIRPLAY` contorna isso roteando o elemento de vídeo, e a janela do
+  `OUTPUT` depende de Stage Manager.
+- **AirPlay de um `MediaStream`**: o programa chega ao `<video>` via
+  `canvas.captureStream()`. O AirPlay tradicionalmente prefere fontes de
+  arquivo/HLS, e o comportamento com stream ao vivo varia por versão do iPadOS e
+  modelo de Apple TV. Se o seletor abrir mas a imagem não for, o caminho garantido
+  é espelhamento + `TELA CHEIA`.

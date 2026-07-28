@@ -270,8 +270,26 @@ check(
 );
 await page.screenshot({ path: `${SHOTS}/03-after-reload.png` });
 
+// --- AirPlay ---------------------------------------------------------------
+// O Chromium não expõe o seletor do WebKit, então o esperado aqui é o app
+// explicar a alternativa em vez de falhar em silêncio.
+check('botão de AirPlay presente', (await page.locator('.btn-airplay').count()) === 1);
+
+let airplayAlert = '';
+page.once('dialog', (d) => {
+  airplayAlert = d.message();
+  void d.dismiss();
+});
+await page.locator('.btn-airplay').click();
+await page.waitForTimeout(300);
+check(
+  'AirPlay indisponível avisa e sugere alternativa',
+  /AirPlay/i.test(airplayAlert) && /espelhamento/i.test(airplayAlert),
+  airplayAlert.slice(0, 60),
+);
+
 // --- tela cheia ------------------------------------------------------------
-await page.locator('.preview-controls .btn').click();
+await page.locator('.preview-controls .btn', { hasText: 'TELA CHEIA' }).click();
 await page.waitForTimeout(200);
 check('modo tela cheia esconde a UI', await page.locator('.transport').isHidden());
 await page.screenshot({ path: `${SHOTS}/04-fullscreen.png` });

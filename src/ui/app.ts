@@ -19,14 +19,28 @@ export async function mountApp(root: HTMLElement): Promise<VJEngine> {
   const engine = new VJEngine();
 
   const canvas = el('canvas', { class: 'program-canvas' });
-  const output = new OutputManager(canvas, (open) => {
-    app.classList.toggle('output-open', open);
-    const btn = app.querySelector('.btn-output');
-    btn?.classList.toggle('active', open);
-  });
+  const output = new OutputManager(
+    canvas,
+    (open) => {
+      app.classList.toggle('output-open', open);
+      const btn = app.querySelector('.btn-output');
+      btn?.classList.toggle('active', open);
+    },
+    (state) => {
+      const routing = state === 'routing';
+      airplayBtn.classList.toggle('active', routing);
+      airplayBtn.textContent = routing ? 'AIRPLAY ●' : 'AIRPLAY';
+      // Enquanto o programa vai por AirPlay, o preview local é só monitor.
+      app.classList.toggle('airplay-routing', routing);
+    },
+  );
 
   const app = el('div', { class: 'app' });
   const toggleFullscreen = createFullscreenToggle(app);
+  const airplayBtn = button('AIRPLAY', () => output.showAirPlayPicker(), {
+    class: 'btn btn-airplay',
+    title: 'Enviar só o programa para uma Apple TV, mantendo o console no iPad',
+  });
 
   const transport = createTransport(engine, () => output.toggle());
   const grid = createClipGrid(engine);
@@ -64,7 +78,14 @@ export async function mountApp(root: HTMLElement): Promise<VJEngine> {
       'div',
       { class: 'preview-controls' },
       resSelect,
+      airplayBtn,
       button('TELA CHEIA', toggleFullscreen, { class: 'btn' }),
+      el('p', {
+        class: 'preview-hint',
+        text: output.airplaySupported
+          ? 'AIRPLAY manda só o programa e deixa o console aqui. TELA CHEIA é para espelhamento.'
+          : 'Este navegador não tem seletor de AirPlay — use o Safari, ou espelhamento + TELA CHEIA.',
+      }),
     ),
   );
 
