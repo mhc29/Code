@@ -34,7 +34,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         configurationForConnecting connectingSceneSession: UISceneSession,
         options: UIScene.ConnectionOptions
     ) -> UISceneConfiguration {
-        if connectingSceneSession.role == .windowExternalDisplayNonInteractive {
+        // Qualquer papel que não seja a janela principal é tela externa —
+        // o nome exato do papel mudou entre versões do iPadOS, então não
+        // comparamos com um valor específico. O Info.plist declara o mesmo
+        // arranjo; este método é o reforço em runtime.
+        if connectingSceneSession.role != .windowApplication {
             let config = UISceneConfiguration(
                 name: "External", sessionRole: connectingSceneSession.role)
             config.delegateClass = ExternalSceneDelegate.self
