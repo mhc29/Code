@@ -70,30 +70,28 @@ camada.
 
 ### Saída para projetor
 
-Três caminhos, porque nenhum sozinho serve em todo cenário:
-
-| Botão | Como projeta | Console continua no iPad? |
+| Botão | Como projeta | Console continua visível? |
 | --- | --- | --- |
-| `AIRPLAY` | Roteia só o programa para uma Apple TV | Sim |
-| `TELA CHEIA` | Espelhamento de tela pela Central de Controle | Não |
-| `OUTPUT` | Segunda janela, para monitor por cabo | Sim |
+| `PROJETAR` | Guia o fluxo sem fio: espelhamento + tela cheia | Não |
+| `OUTPUT` | Segunda janela, monitor por cabo com Stage Manager | Sim |
+| `TELA CHEIA` | Só esconde a interface (usado pelo `PROJETAR`) | Não |
 
-**`AIRPLAY`** é o caminho sem fio que preserva o console: abre o seletor de
-destino do WebKit e manda o `<video>` do programa para a Apple TV, do mesmo jeito
-que um app de vídeo toca na TV enquanto você continua usando o iPad. Exige
-Safari — o seletor é uma extensão do WebKit (`webkitShowPlaybackTargetPicker`) e
-outros navegadores no iPad não a expõem. O botão fica azul enquanto estiver
-roteando, e o preview local vira monitor de conferência.
+**Sem fio (Apple TV)** o único caminho é espelhamento: Central de Controle →
+Espelhamento de Tela, e depois tela cheia para o telão mostrar só o programa.
+`PROJETAR` explica e executa esse fluxo. O custo é operar às cegas enquanto
+projeta — limitação do iPadOS, não do app (ver abaixo).
 
-**`TELA CHEIA`** é para espelhamento: Central de Controle → Espelhamento de Tela,
-e o botão esconde toda a interface. Funciona em qualquer navegador, mas
-espelhamento é literal — o telão mostra o que estiver na tela, então você não
-opera enquanto projeta.
+**Com cabo (USB-C→HDMI)** dá para ter saída dedicada de verdade: Safari com
+Stage Manager, botão `OUTPUT` abre uma segunda janela só com a imagem, e você a
+arrasta para o monitor externo. O console fica no iPad, e a latência é bem menor
+que AirPlay. É o setup recomendado para apresentação.
 
-**`OUTPUT`** abre uma segunda janela com só a imagem, para arrastar até um
-monitor USB-C/HDMI com Stage Manager. Num navegador de iPad sem Stage Manager
-isso viraria só uma aba perdida atrás da interface, então o app detecta e
-explica as alternativas em vez de abrir.
+**Por que não AirPlay direto?** Foi implementado e testado em hardware real: o
+seletor (`webkitShowPlaybackTargetPicker`) abre, mas o WebKit não roteia fontes
+`MediaStream` — AirPlay de vídeo envia uma URL para a Apple TV buscar, e um
+stream ao vivo de canvas não tem URL. O iPadOS cai no espelhamento da tela
+inteira, então o app guia esse fluxo honestamente em vez de oferecer um botão
+que não cumpre o que promete.
 
 ### Atalhos de teclado
 
@@ -189,10 +187,6 @@ O FPS reportado ao rodar os testes é baixo porque o CI renderiza por software
 - **Sem áudio**: os clipes tocam mudos. Análise de espectro para reagir ao som
   ficaria para uma versão futura, ou para a porta nativa.
 - **Saída externa**: não há API de tela secundária no Safari como no iPadOS
-  nativo. O `AIRPLAY` contorna isso roteando o elemento de vídeo, e a janela do
-  `OUTPUT` depende de Stage Manager.
-- **AirPlay de um `MediaStream`**: o programa chega ao `<video>` via
-  `canvas.captureStream()`. O AirPlay tradicionalmente prefere fontes de
-  arquivo/HLS, e o comportamento com stream ao vivo varia por versão do iPadOS e
-  modelo de Apple TV. Se o seletor abrir mas a imagem não for, o caminho garantido
-  é espelhamento + `TELA CHEIA`.
+  nativo. AirPlay não roteia `MediaStream` (só espelha), então sem fio o console
+  se perde; a janela do `OUTPUT` depende de Stage Manager e cabo. Uma saída
+  dedicada sem essas ressalvas é o argumento mais forte para a porta nativa.
